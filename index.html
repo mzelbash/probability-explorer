@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Probability Explorer - Week 1 | SEAS 8525</title>
+<!-- KaTeX for beautiful math rendering -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+<style>
+  :root{
+    --bg:#F5F7FA; --card:#FFFFFF; --navy:#1A3A5C; --blue:#0077B6;
+    --blue-lt:#E8F4FD; --teal:#00838F; --text:#1A2A3A; --text-s:#546E7A;
+    --green:#00695C; --green-lt:#E0F2F1; --red:#C62828; --red-lt:#FFEBEE;
+    --orange:#BF360C; --orange-lt:#FFF3E0; --purple:#4A27A0; --purple-lt:#F3E5F5;
+    --amber:#FF6F00; --border:#CFD8DC; --shadow:0 2px 10px rgba(0,0,0,.1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;min-height:100vh;}
+  header{background:var(--navy);padding:18px 32px;}
+  header h1{font-size:1.5rem;color:#fff;}
+  header p{font-size:.9rem;color:#90B8D8;margin-top:4px;}
+  .badge{background:var(--blue);color:#fff;font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:4px;margin-left:10px;}
+  main{max-width:1200px;margin:0 auto;padding:24px;}
+
+  /* ── Goal box ─────────────────────────────────────── */
+  .goal-box{background:#fff;border-radius:10px;border-left:5px solid var(--blue);box-shadow:var(--shadow);padding:20px 24px;margin-bottom:24px;}
+  .goal-box h2{font-size:1.1rem;color:var(--navy);margin-bottom:8px;}
+  .goal-box p{font-size:.95rem;color:var(--text);line-height:1.65;margin-bottom:6px;}
+  .goal-box p:last-child{margin-bottom:0;}
+  .goal-box .math-inline{background:var(--blue-lt);padding:2px 8px;border-radius:4px;font-size:.93rem;}
+
+  /* ── Steps navigation ────────────────────────────── */
+  .steps-nav{display:flex;gap:0;margin-bottom:20px;border-radius:10px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--border);}
+  .step-tab{flex:1;padding:12px 8px;text-align:center;cursor:pointer;background:#fff;border-right:1px solid var(--border);transition:background .2s,color .2s;font-size:.88rem;}
+  .step-tab:last-child{border-right:none;}
+  .step-tab .step-num{display:block;font-size:1.1rem;font-weight:700;color:var(--text-s);}
+  .step-tab .step-label{display:block;font-size:.8rem;color:var(--text-s);margin-top:2px;}
+  .step-tab.active{background:var(--navy);color:#fff;}
+  .step-tab.active .step-num,.step-tab.active .step-label{color:#90B8D8;}
+  .step-tab.active .step-num{color:#fff;}
+  .step-tab.done{background:var(--green-lt);}
+  .step-tab.done .step-num,.step-tab.done .step-label{color:var(--green);}
+
+  /* ── Step explanation ────────────────────────────── */
+  .step-explain{background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:18px 22px;margin-bottom:18px;border-top:4px solid var(--blue);display:none;}
+  .step-explain.active{display:block;}
+  .step-explain h3{font-size:1rem;color:var(--navy);margin-bottom:8px;}
+  .step-explain .desc{font-size:.92rem;line-height:1.65;color:var(--text);margin-bottom:8px;}
+  .step-explain .action{font-size:.88rem;color:var(--blue);font-weight:600;background:var(--blue-lt);padding:6px 12px;border-radius:6px;display:inline-block;}
+  .eq-display{background:var(--blue-lt);border-left:3px solid var(--blue);border-radius:0 6px 6px 0;padding:10px 16px;margin:8px 0;font-size:.95rem;}
+
+  /* ── Main grid ───────────────────────────────────── */
+  .grid{display:grid;grid-template-columns:1fr 340px;gap:18px;}
+  .panel{background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:18px;}
+  .panel h3{font-size:1rem;color:var(--navy);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+
+  canvas{display:block;width:100%;height:360px;border-radius:8px;border:1px solid var(--border);background:#FAFCFF;cursor:crosshair;}
+
+  .controls{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;}
+  .btn{padding:9px 18px;border:none;border-radius:6px;font-weight:700;font-size:.88rem;cursor:pointer;transition:all .18s;}
+  .btn:hover{filter:brightness(.92);transform:translateY(-1px);}
+  .btn-blue  {background:var(--blue);color:#fff;}
+  .btn-green {background:var(--green);color:#fff;}
+  .btn-orange{background:var(--orange);color:#fff;}
+  .btn-gray  {background:#CFD8DC;color:var(--text);}
+
+  .slider-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .slider-row label{width:120px;font-size:.88rem;color:var(--text-s);}
+  .slider-row input[type=range]{flex:1;accent-color:var(--blue);}
+  .slider-row .val{width:44px;text-align:right;font-weight:700;font-size:.9rem;color:var(--navy);}
+
+  .stat-box{background:var(--bg);border-radius:8px;padding:12px;margin-top:12px;border:1px solid var(--border);}
+  .stat-row{display:flex;justify-content:space-between;margin-bottom:4px;font-size:.86rem;}
+  .stat-label{color:var(--text-s);}
+  .stat-val{font-weight:700;color:var(--blue);}
+  .stat-val.good{color:var(--green);}
+
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:.8rem;}
+  .leg-item{display:flex;align-items:center;gap:5px;color:var(--text-s);}
+  .leg-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+
+  /* ── Concept cards at bottom ─────────────────────── */
+  .concept-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px;}
+  .concept-card{background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:16px;}
+  .concept-card h4{font-size:.95rem;font-weight:700;margin-bottom:6px;}
+  .concept-card p{font-size:.85rem;color:var(--text-s);line-height:1.6;}
+
+  footer{text-align:center;padding:18px;color:var(--text-s);font-size:.8rem;border-top:1px solid var(--border);margin-top:28px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Probability Explorer <span class="badge">Week 1 - Ch. 1</span></h1>
+  <p>SEAS 8525: Computer Vision and Generative AI - Interactive visualization of PDFs, Parametric Modeling, and MLE</p>
+</header>
+
+<main>
+
+  <!-- ── GOAL BOX ─────────────────────────────────────────────── -->
+  <div class="goal-box">
+    <h2>What is this tool about?</h2>
+    <p>
+      A core challenge in generative modeling is: <strong>given a set of observed data points, learn the probability distribution that generated them.</strong>
+      This tool walks you through the <em>exact same process</em> that every generative model follows, using a simple 1D Gaussian as the model family.
+    </p>
+    <p>
+      You will observe data drawn from an unknown distribution $p_{\text{data}}(x)$, choose a parametric model
+      $p_{\text{model}}(x;\,\theta)$, find the best parameters via <strong>Maximum Likelihood Estimation (MLE)</strong>, and finally
+      <strong>sample new data points</strong> from your fitted model. This four-step cycle is the foundation of <em>all</em> generative deep learning.
+    </p>
+    <p>
+      <strong>How to use this tool:</strong> Click the numbered steps in order. Use the sliders to adjust parameters. Press the action buttons to run each step.
+      The canvas updates in real time so you can see how the model curve fits the data.
+    </p>
+  </div>
+
+  <!-- ── STEP TABS ─────────────────────────────────────────────── -->
+  <div class="steps-nav">
+    <div class="step-tab active" id="tab0" onclick="goStep(0)">
+      <span class="step-num">1</span>
+      <span class="step-label">Observe Data</span>
+    </div>
+    <div class="step-tab" id="tab1" onclick="goStep(1)">
+      <span class="step-num">2</span>
+      <span class="step-label">Choose Model</span>
+    </div>
+    <div class="step-tab" id="tab2" onclick="goStep(2)">
+      <span class="step-num">3</span>
+      <span class="step-label">Fit via MLE</span>
+    </div>
+    <div class="step-tab" id="tab3" onclick="goStep(3)">
+      <span class="step-num">4</span>
+      <span class="step-label">Generate</span>
+    </div>
+  </div>
+
+  <!-- ── STEP EXPLANATIONS ──────────────────────────────────────── -->
+  <div class="step-explain active" id="exp0" style="border-top-color:var(--navy)">
+    <h3>Step 1 - Observe Data</h3>
+    <div class="desc">
+      We start with $n$ observations $\mathbf{X} = \{x_1, x_2, \ldots, x_n\}$ drawn from an <strong>unknown</strong> distribution $p_{\text{data}}(x)$.
+      In a real problem, we never see this true distribution directly - only its samples.
+      Use the sliders to set the <em>true</em> parameters of $p_{\text{data}}$ (only you know them), then click <strong>Generate New Data</strong>.
+    </div>
+    <div class="eq-display">$$p_{\text{data}}(x) = \mathcal{N}(\mu_{\text{true}},\; \sigma_{\text{true}}^2) \quad \leftarrow \text{unknown to the model}$$</div>
+    <span class="action">Action: Click "Generate New Data" to create observations</span>
+  </div>
+
+  <div class="step-explain" id="exp1" style="border-top-color:var(--blue)">
+    <h3>Step 2 - Choose a Model Family</h3>
+    <div class="desc">
+      We <em>assume</em> the data comes from a <strong>Gaussian (Normal) distribution</strong> - this is our chosen parametric family.
+      The Gaussian is defined by two parameters: mean $\mu$ and standard deviation $\sigma$.
+      Use the sliders to set your initial guess for these parameters and see how the <span style="color:var(--green);font-weight:600">green model curve</span> compares to the
+      <span style="color:#D32F2F;font-weight:600">red true distribution</span>.
+    </div>
+    <div class="eq-display">$$p_{\text{model}}(x;\,\mu,\sigma) = \frac{1}{\sigma\sqrt{2\pi}} \exp\!\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)$$</div>
+    <span class="action">Action: Adjust the "Model guess" sliders and observe how the green curve changes</span>
+  </div>
+
+  <div class="step-explain" id="exp2" style="border-top-color:var(--green)">
+    <h3>Step 3 - Fit the Model via MLE (Maximum Likelihood Estimation)</h3>
+    <div class="desc">
+      Instead of guessing, we <strong>compute the optimal parameters</strong> that maximize the probability of the observed data.
+      This is MLE. For a Gaussian, the MLE solution is analytic (no gradient descent needed):
+    </div>
+    <div class="eq-display">
+      $$\theta^* = \arg\max_\theta \sum_{i=1}^n \log p(x_i;\,\theta)$$
+      $$\mu^* = \frac{1}{n}\sum_{i=1}^n x_i \qquad \sigma^* = \sqrt{\frac{1}{n}\sum_{i=1}^n (x_i - \mu^*)^2}$$
+    </div>
+    <div class="desc">After running MLE, the green curve will jump to the best possible fit given your data.</div>
+    <span class="action">Action: Click "Run MLE (Fit Model)" to find the optimal parameters</span>
+  </div>
+
+  <div class="step-explain" id="exp3" style="border-top-color:var(--orange)">
+    <h3>Step 4 - Generate New Samples</h3>
+    <div class="desc">
+      Once we have the fitted model $p_{\text{model}}(x;\,\theta^*)$, we can <strong>draw brand-new observations</strong> that were never in the training data.
+      This is the essence of generative modeling: the model has not memorized the data - it has learned the distribution, and can now create new examples.
+    </div>
+    <div class="eq-display">$$x' \sim p_{\text{model}}(x;\,\theta^*) = \mathcal{N}(\mu^*, \sigma^{*2})$$</div>
+    <div class="desc">
+      The <span style="color:var(--amber,#FF8F00);font-weight:600">gold dots</span> show generated samples. Notice they follow the same distribution as the original blue training data,
+      but are different individual points. In real generative models (VAEs, GANs, diffusion), the same principle applies in much higher dimensions.
+    </div>
+    <span class="action">Action: Click "Sample New Points" to generate from the fitted model</span>
+  </div>
+
+  <!-- ── MAIN CANVAS AND CONTROLS ──────────────────────────────── -->
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <h3>Distribution Visualization</h3>
+        <canvas id="cvs" width="800" height="360"></canvas>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-dot" style="background:#1565C0"></div>Training data $x_i \sim p_{\text{data}}$</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#C62828"></div>True distribution $p_{\text{data}}(x)$</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#2E7D32"></div>Model $p_{\text{model}}(x;\,\hat\theta)$</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#FF8F00"></div>Generated samples $x' \sim p_{\text{model}}$</div>
+        </div>
+      </div>
+      <div class="controls" style="margin-top:12px">
+        <button class="btn btn-blue"   onclick="generateData()">1. Generate New Data</button>
+        <button class="btn btn-green"  onclick="runMLE()">3. Run MLE (Fit Model)</button>
+        <button class="btn btn-orange" onclick="sampleFromModel()">4. Sample New Points</button>
+        <button class="btn btn-gray"   onclick="resetAll()">Reset All</button>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div>
+      <div class="panel">
+        <h3>True Distribution $p_{\text{data}}$ (you control)</h3>
+        <div class="slider-row">
+          <label>True $\mu$</label>
+          <input type="range" id="trueMu" min="-3" max="3" step="0.1" value="1.0" oninput="updateTrueLabels()">
+          <span class="val" id="trueMuVal">1.0</span>
+        </div>
+        <div class="slider-row">
+          <label>True $\sigma$</label>
+          <input type="range" id="trueSig" min="0.2" max="3" step="0.1" value="1.2" oninput="updateTrueLabels()">
+          <span class="val" id="trueSigVal">1.2</span>
+        </div>
+        <div class="slider-row">
+          <label>Data points $n$</label>
+          <input type="range" id="nPts" min="5" max="200" step="5" value="40" oninput="updateNLabel()">
+          <span class="val" id="nPtsVal">40</span>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:12px">
+        <h3>Your Model Guess (Step 2)</h3>
+        <p style="font-size:.82rem;color:var(--text-s);margin-bottom:10px">
+          Adjust these sliders before running MLE to compare your guess against the optimal fit.
+        </p>
+        <div class="slider-row">
+          <label>Guess $\hat\mu$</label>
+          <input type="range" id="modMu" min="-3" max="3" step="0.1" value="0.0" oninput="drawAll()">
+          <span class="val" id="modMuVal">0.0</span>
+        </div>
+        <div class="slider-row">
+          <label>Guess $\hat\sigma$</label>
+          <input type="range" id="modSig" min="0.2" max="3" step="0.1" value="1.5" oninput="drawAll()">
+          <span class="val" id="modSigVal">1.5</span>
+        </div>
+
+        <div class="stat-box">
+          <div class="stat-row"><span class="stat-label">Data points $n$</span><span class="stat-val" id="statN">0</span></div>
+          <div class="stat-row"><span class="stat-label">Sample mean $\bar{x}$</span><span class="stat-val" id="statMean">-</span></div>
+          <div class="stat-row"><span class="stat-label">Sample std $\hat{s}$</span><span class="stat-val" id="statStd">-</span></div>
+          <div class="stat-row"><span class="stat-label">MLE $\mu^*$</span><span class="stat-val good" id="statMleMu">-</span></div>
+          <div class="stat-row"><span class="stat-label">MLE $\sigma^*$</span><span class="stat-val good" id="statMleSig">-</span></div>
+          <div class="stat-row"><span class="stat-label">Log-likelihood</span><span class="stat-val" id="statLL">-</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CONCEPT CARDS ──────────────────────────────────────────── -->
+  <div class="concept-grid">
+    <div class="concept-card" style="border-top:3px solid var(--blue)">
+      <h4 style="color:var(--blue)">Probability Density Function (PDF)</h4>
+      <p>
+        A function $f(x) \geq 0$ satisfying $\int_{-\infty}^{\infty} f(x)\,dx = 1$.
+        It assigns a <em>relative likelihood</em> to each value of a continuous variable.
+        Note: $f(x)$ is not a probability and can exceed 1.
+      </p>
+    </div>
+    <div class="concept-card" style="border-top:3px solid var(--green)">
+      <h4 style="color:var(--green)">Parametric Modeling</h4>
+      <p>
+        Restricting $p_{\text{model}}$ to a family $\{p(x;\theta) \mid \theta \in \Theta\}$.
+        For the Gaussian family: $\theta = (\mu, \sigma^2)$.
+        The key tradeoff is model expressiveness vs. computational tractability.
+      </p>
+    </div>
+    <div class="concept-card" style="border-top:3px solid var(--orange)">
+      <h4 style="color:var(--orange)">Maximum Likelihood Estimation</h4>
+      <p>
+        Find $\theta^* = \arg\max_\theta \sum_i \log p(x_i;\theta)$.
+        The <em>log</em> converts a product to a sum, preventing numerical underflow.
+        For deep networks, we use gradient descent instead of analytic solutions.
+      </p>
+    </div>
+  </div>
+</main>
+
+<footer>SEAS 8525: Computer Vision and Generative AI - Week 1 - Generative Deep Learning (Foster, O'Reilly 2nd ed.)</footer>
+
+<script>
+const cvs = document.getElementById('cvs');
+const ctx = cvs.getContext('2d');
+// Scale for device pixel ratio
+const DPR = window.devicePixelRatio || 1;
+cvs.width  = cvs.offsetWidth  * DPR || 800;
+cvs.height = 360;
+
+let data = [], mleMu = null, mleSig = null, genSamples = [];
+let currentStep = 0;
+
+// ── Math helpers ──────────────────────────────────────────────────
+function gaussPDF(x, mu, sig) {
+  return (1/(sig*Math.sqrt(2*Math.PI))) * Math.exp(-0.5*((x-mu)/sig)**2);
+}
+function gaussSample(mu, sig) {
+  const u = Math.random(), v = Math.random();
+  return mu + sig * Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v);
+}
+
+// ── Canvas coordinate mapping ─────────────────────────────────────
+const XMIN = -5, XMAX = 5;
+function xToCanvas(x) { return (x - XMIN) / (XMAX - XMIN) * cvs.width; }
+function yToCanvas(y, maxY) { return cvs.height - 36 - (y / maxY) * (cvs.height - 72); }
+
+// ── Draw ──────────────────────────────────────────────────────────
+function drawAll() {
+  const W = cvs.width, H = cvs.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // background
+  ctx.fillStyle = '#FAFCFF'; ctx.fillRect(0, 0, W, H);
+
+  // grid
+  ctx.strokeStyle = '#E8EEF4'; ctx.lineWidth = 1;
+  for (let xi = 0; xi <= 10; xi++) {
+    const px = xi / 10 * W;
+    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H - 30); ctx.stroke();
+  }
+  for (let yi = 0; yi <= 4; yi++) {
+    const py = yi / 4 * (H - 60) + 30;
+    ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
+  }
+
+  // X axis labels
+  ctx.fillStyle = '#90A4AE'; ctx.font = `${11 * DPR}px Segoe UI`;
+  ctx.textAlign = 'center';
+  for (let v = -4; v <= 4; v += 2) {
+    ctx.fillText(v, xToCanvas(v), H - 8);
+  }
+
+  const trueMu  = parseFloat(document.getElementById('trueMu').value);
+  const trueSig = parseFloat(document.getElementById('trueSig').value);
+  const modMu   = (mleMu !== null) ? mleMu : parseFloat(document.getElementById('modMu').value);
+  const modSig  = (mleSig !== null) ? mleSig : parseFloat(document.getElementById('modSig').value);
+  document.getElementById('modMuVal').textContent  = modMu.toFixed(1);
+  document.getElementById('modSigVal').textContent = modSig.toFixed(2);
+
+  const peakY = gaussPDF(trueMu, trueMu, trueSig);
+  const maxY = peakY * 1.3;
+
+  // True distribution (red)
+  drawCurve('#C62828', trueMu, trueSig, maxY, 2, false);
+  // Model (green)
+  drawCurve('#2E7D32', modMu, modSig, maxY, 2.5, (mleMu !== null));
+
+  // X-axis line
+  ctx.strokeStyle = '#90A4AE'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, H - 30); ctx.lineTo(W, H - 30); ctx.stroke();
+
+  // Training data points (blue ticks)
+  data.forEach(x => {
+    const px = xToCanvas(x);
+    ctx.fillStyle = '#1565C0cc';
+    ctx.beginPath(); ctx.arc(px, H - 22, 3.5, 0, 2*Math.PI); ctx.fill();
+    ctx.strokeStyle = '#1565C055'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px, H - 30); ctx.lineTo(px, H - 12); ctx.stroke();
+  });
+
+  // Generated samples (amber)
+  genSamples.forEach(x => {
+    const px = xToCanvas(x);
+    ctx.fillStyle = '#FF8F00cc';
+    ctx.beginPath(); ctx.arc(px, H - 44, 5, 0, 2*Math.PI); ctx.fill();
+    ctx.strokeStyle = '#FF8F00'; ctx.lineWidth = 1.5; ctx.stroke();
+  });
+
+  updateStats(trueMu, trueSig, modMu, modSig);
+}
+
+function drawCurve(color, mu, sig, maxY, lw, dashed) {
+  const W = cvs.width, H = cvs.height;
+  ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = lw;
+  if (dashed) ctx.setLineDash([8, 4]); else ctx.setLineDash([]);
+  for (let i = 0; i <= W; i++) {
+    const x = XMIN + (i / W) * (XMAX - XMIN);
+    const py = yToCanvas(gaussPDF(x, mu, sig), maxY);
+    if (i === 0) ctx.moveTo(i, py); else ctx.lineTo(i, py);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // fill
+  ctx.beginPath(); ctx.fillStyle = color + '1A';
+  for (let i = 0; i <= W; i++) {
+    const x = XMIN + (i / W) * (XMAX - XMIN);
+    const py = yToCanvas(gaussPDF(x, mu, sig), maxY);
+    if (i === 0) { ctx.moveTo(i, H - 30); ctx.lineTo(i, py); } else ctx.lineTo(i, py);
+  }
+  ctx.lineTo(W, H - 30); ctx.closePath(); ctx.fill();
+}
+
+function updateStats(trueMu, trueSig, modMu, modSig) {
+  if (data.length === 0) return;
+  const n = data.length;
+  const mean = data.reduce((a,b) => a+b, 0) / n;
+  const std  = Math.sqrt(data.reduce((a,x) => a+(x-mean)**2, 0) / n);
+  const ll   = data.reduce((s,x) => s + Math.log(gaussPDF(x, modMu, modSig)), 0);
+  document.getElementById('statN').textContent    = n;
+  document.getElementById('statMean').textContent = mean.toFixed(3);
+  document.getElementById('statStd').textContent  = std.toFixed(3);
+  document.getElementById('statMleMu').textContent  = mleMu !== null ? mleMu.toFixed(3) : '-';
+  document.getElementById('statMleSig').textContent = mleSig !== null ? mleSig.toFixed(3) : '-';
+  document.getElementById('statLL').textContent   = ll.toFixed(2);
+}
+
+// ── Actions ───────────────────────────────────────────────────────
+function generateData() {
+  const trueMu  = parseFloat(document.getElementById('trueMu').value);
+  const trueSig = parseFloat(document.getElementById('trueSig').value);
+  const n = parseInt(document.getElementById('nPts').value);
+  data = Array.from({length: n}, () => gaussSample(trueMu, trueSig));
+  mleMu = null; mleSig = null; genSamples = [];
+  goStep(0);
+  drawAll();
+}
+
+function runMLE() {
+  if (data.length === 0) { generateData(); return; }
+  const n = data.length;
+  mleMu  = data.reduce((a,b) => a+b, 0) / n;
+  mleSig = Math.sqrt(data.reduce((a,x) => a+(x-mleMu)**2, 0) / n);
+  goStep(2);
+  drawAll();
+}
+
+function sampleFromModel() {
+  if (mleMu === null) runMLE();
+  genSamples = Array.from({length: 30}, () => gaussSample(mleMu, mleSig));
+  goStep(3);
+  drawAll();
+}
+
+function resetAll() {
+  data = []; mleMu = null; mleSig = null; genSamples = [];
+  goStep(0);
+  drawAll();
+}
+
+function updateTrueLabels() {
+  document.getElementById('trueMuVal').textContent  = parseFloat(document.getElementById('trueMu').value).toFixed(1);
+  document.getElementById('trueSigVal').textContent = parseFloat(document.getElementById('trueSig').value).toFixed(1);
+  drawAll();
+}
+function updateNLabel() {
+  document.getElementById('nPtsVal').textContent = document.getElementById('nPts').value;
+}
+
+function goStep(n) {
+  currentStep = n;
+  for (let i = 0; i < 4; i++) {
+    const tab = document.getElementById('tab' + i);
+    const exp = document.getElementById('exp' + i);
+    tab.classList.remove('active', 'done');
+    exp.classList.remove('active');
+    if (i < n) tab.classList.add('done');
+    if (i === n) { tab.classList.add('active'); exp.classList.add('active'); }
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+generateData();
+</script>
+</body>
+</html>
